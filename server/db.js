@@ -29,6 +29,25 @@ CREATE TABLE IF NOT EXISTS punch_log(id INTEGER PRIMARY KEY AUTOINCREMENT, ts IN
 if (!db.prepare('PRAGMA table_info(employees)').all().some((c) => c.name === 'last_name'))
   db.exec("ALTER TABLE employees ADD COLUMN last_name TEXT DEFAULT ''");
 
+// Migración: NIP hasheado para descarga de recibos (por defecto '1234' en SHA-256 para pruebas)
+if (!db.prepare('PRAGMA table_info(employees)').all().some((c) => c.name === 'nip_hash')) {
+  db.exec("ALTER TABLE employees ADD COLUMN nip_hash TEXT");
+  db.exec("UPDATE employees SET nip_hash = '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4' WHERE nip_hash IS NULL");
+}
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS receipt_audit(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  emp_id TEXT NOT NULL,
+  ts INTEGER NOT NULL,
+  period_start TEXT NOT NULL,
+  period_end TEXT NOT NULL,
+  method TEXT NOT NULL,
+  ip TEXT,
+  total_pay REAL NOT NULL
+);
+`);
+
 const fullName = (e) => [e.name, e.last_name].filter(Boolean).join(' ');
 const norm = (u) => String(u || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
 const j = (s) => (s ? JSON.parse(s) : undefined);
@@ -90,6 +109,16 @@ export function registrarChecada(uid, now = new Date(), sim = false) {
   const t = now.getHours() * 60 + now.getMinutes();
   const rows = db.prepare('SELECT * FROM blocks WHERE emp_id = ? AND date = ? ORDER BY s').all(emp.id, ymd(now));
   const blocks = rows.map((r) => ({ s: r.s, e: r.e, i: r.i, o: r.o }));
+  // Sin turno programado hoy (día de descanso o empleado nuevo sin horario): se guarda la entrada
+  // en un bloque creado al momento, para que la checada no se pierda y aparezca en la tabla.
+  if (!blocks.length) {
+    const cfg = getCfg();
+    const s = Math.min(t + cfg.tol, 1438); // programado un poco después, así no cuenta como retardo ni quita el bono
+    const e = Math.min(s + 480, 1439);
+    db.prepare('INSERT INTO blocks(emp_id, date, s, e, i, o) VALUES(?, ?, ?, ?, ?, NULL)').run(emp.id, ymd(now), s, e, t);
+    log(uid, emp.id, 'ok', `i=${fmt(t)} (sin horario programado)`);
+    return { status: 200, body: { ok: true, name: fullName(emp), action: 'ENTRADA', status: 'puntual', time: fmt(t), msg: `${fullName(emp)} · ENTRADA ${fmt(t)} · sin horario programado hoy` } };
+  }
   const r = assignPunch(blocks, t);
   if (!r) {
     log(uid, emp.id, 'sin_horario', `${ymd(now)} ${fmt(t)}`);
@@ -194,4 +223,15 @@ export function deactivateEmployee(id) {
 export function lastUnknown() {
   const r = db.prepare("SELECT uid, ts FROM punch_log WHERE result = 'desconocida' ORDER BY id DESC LIMIT 1").get();
   return r ? { uid: fmtUid(r.uid), ts: r.ts } : { uid: null, ts: 0 };
+}
+
+export function verifyEmpNip(empId, nipHash) {
+  const e = db.prepare('SELECT * FROM employees WHERE id = ? AND active = 1').get(String(empId || '').trim());
+  if (!e || !e.nip_hash || e.nip_hash !== nipHash) return null;
+  return { id: e.id, name: fullName(e), area: e.area || 'General' };
+}
+
+export function logReceiptAudit({ empId, start, end, method, ip, total }) {
+  db.prepare('INSERT INTO receipt_audit(emp_id, ts, period_start, period_end, method, ip, total_pay) VALUES(?, ?, ?, ?, ?, ?, ?)')
+    .run(empId, Date.now(), start, end, method, ip || '', total);
 }

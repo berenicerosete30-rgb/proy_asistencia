@@ -13,11 +13,12 @@
     "start": "vite build && node server/index.js"
   },
   "dependencies": {
-    "express": "^4.19.2",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
     "@fontsource/inter": "^5.1.0",
-    "@fontsource/poppins": "^5.1.0"
+    "@fontsource/poppins": "^5.1.0",
+    "express": "^4.19.2",
+    "pdfkit": "^0.21.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",

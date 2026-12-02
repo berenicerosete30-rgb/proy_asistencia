@@ -8,6 +8,7 @@ import Turnos from './views/Turnos.jsx';
 import { Asistencia, Bono, Retardos, Extras } from './views/Reportes.jsx';
 import Empleados from './views/Empleados.jsx';
 import { Nomina, Pendientes, Config } from './views/Admin.jsx';
+import ReciboNomina from './views/ReciboNomina.jsx';
 
 // Texto de los botones que YA tienen su propio sonido — no reproducir el clic aquí
 const SIN_SONIDO = ['acercar tarjeta', '✓ listo', 'listo'];
@@ -61,12 +62,12 @@ function useGlobalClickSound() {
 
 const TABS = [
   ['Entradas', Semana], ['Día y pruebas', Panel], ['Empleados', Empleados], ['Turnos', Turnos], ['Asistencia', Asistencia], ['Bono', Bono],
-  ['Retardos', Retardos], ['Horas extra', Extras], ['Pendientes', Pendientes], ['Nómina', Nomina], ['Configuración', Config],
+  ['Retardos', Retardos], ['Horas extra', Extras], ['Pendientes', Pendientes], ['Nómina', Nomina], ['Configuración', Config], ['Recibo NFC', ReciboNomina],
 ];
 
 export default function App() {
   useGlobalClickSound();
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(() => (window.location.pathname === '/recibo-nomina' ? 11 : 0));
   const { state, setWeekStart } = useStore();
   if (state.error) return <main><div className="box"><h2>Sin conexión</h2><p>{state.error}</p></div></main>;
   if (!state.ready) return <main><p className="mu">Cargando…</p></main>;

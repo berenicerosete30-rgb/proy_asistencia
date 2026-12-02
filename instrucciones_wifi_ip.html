@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Guía de Cambio de Ubicación y Red Wi-Fi - Checador ESP32</title>
+  <style>
+    @page {
+      size: letter;
+      margin: 20mm;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #24292f;
+      line-height: 1.5;
+      font-size: 13px;
+    }
+    h1 {
+      color: #0969da;
+      font-size: 22px;
+      border-bottom: 2px solid #eaecef;
+      padding-bottom: 8px;
+      margin-top: 0;
+    }
+    h2 {
+      color: #1f2328;
+      font-size: 16px;
+      margin-top: 20px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #eaecef;
+      padding-bottom: 4px;
+    }
+    h3 {
+      font-size: 14px;
+      margin-top: 14px;
+      margin-bottom: 6px;
+    }
+    p, li {
+      margin-top: 4px;
+      margin-bottom: 6px;
+    }
+    ul, ol {
+      padding-left: 20px;
+    }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+      background-color: #f6f8fa;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #24292f;
+    }
+    pre {
+      background-color: #f6f8fa;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 12px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+      line-height: 1.45;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+    }
+    th, td {
+      border: 1px solid #d0d7de;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #f6f8fa;
+      font-weight: 600;
+    }
+    .card {
+      background-color: #ddf4ff;
+      border-left: 4px solid #0969da;
+      padding: 10px 14px;
+      border-radius: 4px;
+      margin: 12px 0;
+    }
+    .warning {
+      background-color: #fff8c5;
+      border-left: 4px solid #d4a72c;
+      padding: 10px 14px;
+      border-radius: 4px;
+      margin: 12px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Manual: Cambio de Red Wi-Fi e IP — Checador ESP32</h1>
+  <p>Esta guía detalla los pasos y las líneas de código exactas a modificar cada vez que utilices el checador en un lugar o módem diferente.</p>
+
+  <h2>Paso 1: Conectar la computadora a la nueva red</h2>
+  <p>Conecta tu computadora/laptop a la misma red Wi-Fi donde vas a conectar el ESP32.</p>
+  <div class="warning">
+    <strong>Importante:</strong> El módulo ESP32 solo trabaja con bandas de <strong>2.4 GHz</strong>. Asegúrate de elegir la red 2.4G de tu módem.
+  </div>
+
+  <h2>Paso 2: Obtener la IP local de tu computadora</h2>
+  <p>Abre la terminal en tu computadora para conocer la IP que el nuevo módem le asignó:</p>
+  <ul>
+    <li>
+      <strong>En Mac / Linux:</strong>
+      <pre>ifconfig</pre>
+      Busca la interfaz <code>en0</code> (la que tenga <code>status: active</code>) y copia la dirección después de <code>inet</code> (por ejemplo: <code>192.168.1.44</code>).
+    </li>
+    <li>
+      <strong>En Windows:</strong>
+      <pre>ipconfig</pre>
+      Copia la <strong>Dirección IPv4</strong> de tu adaptador de red inalámbrica (Wi-Fi).
+    </li>
+  </ul>
+
+  <h2>Paso 3: Modificar el archivo en Arduino</h2>
+  <p>El <strong>único archivo</strong> que requiere cambios es:</p>
+  <p>📁 <code>esp32/checador/checador.ino</code> (Líneas 33 a 39 aproximadamente)</p>
+
+  <pre><code>// ══════════════════════════════════════════════════════
+//  CAMBIA ESTOS DATOS ANTES DE SUBIR EL CÓDIGO
+// ══════════════════════════════════════════════════════
+const char* WIFI_SSID  = "NOMBRE_DE_TU_RED";         // Nombre exacto del Wi-Fi
+const char* WIFI_PASS  = "CONTRASEÑA_DE_TU_RED";     // Contraseña del Wi-Fi
+const char* SERVER_URL = "http://TU_IP:3000/api/punch"; // IP de la PC + puerto 3000
+const char* DEVICE_KEY = "3003";                     // Clave (dejar en 3003)
+// ══════════════════════════════════════════════════════</code></pre>
+
+  <h3>Detalle de cada variable:</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Variable</th>
+        <th>Qué colocar</th>
+        <th>Ejemplo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>WIFI_SSID</code></td>
+        <td>Nombre exacto de la red (respeta mayúsculas/minúsculas).</td>
+        <td><code>"Mega_2.4G_DFD9"</code></td>
+      </tr>
+      <tr>
+        <td><code>WIFI_PASS</code></td>
+        <td>Contraseña de la red. Si es abierta, pon <code>""</code>.</td>
+        <td><code>"2EKsHAZX"</code></td>
+      </tr>
+      <tr>
+        <td><code>SERVER_URL</code></td>
+        <td>Reemplaza únicamente la IP obtenida en el Paso 2. Conserva <code>http://</code> y <code>:3000/api/punch</code>.</td>
+        <td><code>"http://192.168.1.44:3000/api/punch"</code></td>
+      </tr>
+      <tr>
+        <td><code>DEVICE_KEY</code></td>
+        <td>Clave secreta entre ESP32 y el servidor. No suele cambiarse.</td>
+        <td><code>"3003"</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Paso 4: Subir el programa y ejecutar el servidor</h2>
+  <ol>
+    <li>Conecta tu ESP32 por USB y en <strong>Arduino IDE</strong> haz clic en el botón <strong>Subir (Upload)</strong>.</li>
+    <li>En la terminal de tu computadora, inicia tu servidor web:
+      <pre>npm run server</pre>
+    </li>
+    <li>Abre el <strong>Monitor Serie</strong> en Arduino IDE a <strong>115200 baudios</strong> para confirmar que muestre:
+      <pre>WiFi conectado. IP del ESP32: 192.168.X.X
+Sistema FreeRTOS iniciado. Esperando tarjeta...</pre>
+    </li>
+  </ol>
+
+  <div class="card">
+    <strong>💡 Tip de resolución de problemas:</strong><br>
+    Si al pasar la tarjeta el Serial Monitor muestra:<br>
+    <code>Respuesta del servidor: 409 - {"ok":false,"msg":"... sin horario o bloques completos..."}</code><br>
+    Significa que la conexión <strong>Wi-Fi e IP funcionan perfectamente</strong>. Lo único necesario es ir a la interfaz web (pestaña <strong>Turnos</strong>) y programarle un horario al empleado para el día de hoy.
+  </div>
+
+</body>
+</html>
